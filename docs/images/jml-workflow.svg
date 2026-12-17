@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" fill="none">
+  <rect width="1200" height="440" rx="16" fill="#FFFFFF" stroke="#E4E4E7"/>
+  <text x="48" y="48" fill="#09090B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Joiner · Mover · Leaver Durable State Machine</text>
+  <text x="48" y="72" fill="#71717A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">PostgreSQL-backed workflow transitions with idempotency keys, maker-checker approvals, and zero-trust termination lock</text>
+
+  <!-- State Machine Flow -->
+  <g transform="translate(48, 102)" font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="0" y="0" width="135" height="52" rx="8" fill="#F4F4F5" stroke="#D4D4D8"/>
+    <text x="34" y="31" fill="#18181B" font-size="13" font-weight="700">PENDING</text>
+
+    <path d="M135 26 H165" stroke="#71717A" stroke-width="2"/>
+    <rect x="165" y="0" width="150" height="52" rx="8" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text x="192" y="31" fill="#1E40AF" font-size="13" font-weight="700">IN_PROGRESS</text>
+
+    <path d="M315 26 H345" stroke="#71717A" stroke-width="2"/>
+    <rect x="345" y="0" width="185" height="52" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+    <text x="366" y="31" fill="#92400E" font-size="13" font-weight="700">AWAITING_APPROVAL</text>
+
+    <path d="M530 26 H560" stroke="#71717A" stroke-width="2"/>
+    <rect x="560" y="0" width="165" height="52" rx="8" fill="#E0E7FF" stroke="#A5B4FC"/>
+    <text x="590" y="31" fill="#3730A3" font-size="13" font-weight="700">PROVISIONING</text>
+
+    <path d="M725 26 H755" stroke="#71717A" stroke-width="2"/>
+    <rect x="755" y="0" width="140" height="52" rx="8" fill="#EDE9FE" stroke="#C4B5FD"/>
+    <text x="786" y="31" fill="#5B21B6" font-size="13" font-weight="700">VERIFYING</text>
+
+    <path d="M895 26 H925" stroke="#16A34A" stroke-width="2"/>
+    <rect x="925" y="0" width="175" height="52" rx="8" fill="#DCFCE7" stroke="#86EFAC"/>
+    <text x="966" y="31" fill="#166534" font-size="13" font-weight="700">COMPLETED</text>
+
+    <!-- Failed branch -->
+    <path d="M825 52 V90 H925" stroke="#DC2626" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="925" y="68" width="175" height="46" rx="8" fill="#FEE2E2" stroke="#FCA5A5"/>
+    <text x="955" y="95" fill="#991B1B" font-size="13" font-weight="700">FAILED / RETRY</text>
+  </g>
+
+  <!-- 3 Lifecycle Cards -->
+  <g transform="translate(48, 236)" font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="0" y="0" width="350" height="164" rx="10" fill="#F0FDF4" stroke="#BBF7D0"/>
+    <text x="20" y="30" fill="#15803D" font-size="14" font-weight="700">JOINER (Day-1 Onboarding)</text>
+    <text x="20" y="56" fill="#3F3F46" font-size="12">1. Assign department &amp; position role</text>
+    <text x="20" y="78" fill="#3F3F46" font-size="12">2. Gate HIGH/CRITICAL scopes for approval</text>
+    <text x="20" y="100" fill="#3F3F46" font-size="12">3. Create SCIM accounts &amp; active grants</text>
+    <text x="20" y="122" fill="#3F3F46" font-size="12">4. Verify match &amp; write audit evidence</text>
+    <text x="20" y="146" fill="#166534" font-size="11" font-weight="600">Idempotent key prevents duplicate grants</text>
+
+    <rect x="376" y="0" width="350" height="164" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="396" y="30" fill="#1D4ED8" font-size="14" font-weight="700">MOVER (Department Transfer)</text>
+    <text x="396" y="56" fill="#3F3F46" font-size="12">1. Compute old vs target role delta</text>
+    <text x="396" y="78" fill="#3F3F46" font-size="12">2. Mark obsolete grants PENDING_REVOCATION</text>
+    <text x="396" y="100" fill="#3F3F46" font-size="12">3. Require approval for sensitive new scopes</text>
+    <text x="396" y="122" fill="#3F3F46" font-size="12">4. Grant new + revoke old + sync SCIM</text>
+    <text x="396" y="146" fill="#1E40AF" font-size="11" font-weight="600">Old permissions never retained indefinitely</text>
+
+    <rect x="752" y="0" width="352" height="164" rx="10" fill="#FEF2F2" stroke="#FECACA"/>
+    <text x="772" y="30" fill="#B91C1C" font-size="14" font-weight="700">LEAVER (Same-Day Offboarding)</text>
+    <text x="772" y="56" fill="#3F3F46" font-size="12">1. Generate same-day deprovisioning checklist</text>
+    <text x="772" y="78" fill="#3F3F46" font-size="12">2. Deactivate all SCIM accounts &amp; revoke grants</text>
+    <text x="772" y="100" fill="#3F3F46" font-size="12">3. On connector failure: retry &amp; escalate SLA</text>
+    <text x="772" y="122" fill="#3F3F46" font-size="12">4. Verify 0 active accounts &amp; 0 active grants</text>
+    <text x="772" y="146" fill="#991B1B" font-size="11" font-weight="600">HARD LOCK: Never completes with active access</text>
+  </g>
+</svg>

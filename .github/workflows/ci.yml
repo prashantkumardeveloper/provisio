@@ -1,0 +1,51 @@
+name: Provisio CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web-app:
+    name: Next.js Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma Client
+        run: npx prisma generate
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Run unit & integration tests
+        run: npm test
+      - name: Production build check
+        env:
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/provisio?schema=public"
+          AUTH_SECRET: "ci-build-only-secret-value-not-used-in-prod"
+        run: npm run build
+
+  ml-service:
+    name: FastAPI ML Service Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run ML pytest suite
+        run: pytest -v

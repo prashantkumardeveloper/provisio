@@ -1,0 +1,612 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  HR
+  MANAGER
+  SECURITY_ANALYST
+  EMPLOYEE
+}
+
+enum EmployeeStatus {
+  PRE_HIRE
+  ACTIVE
+  TRANSFERRING
+  OFFBOARDING
+  TERMINATED
+}
+
+enum SensitivityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum GrantSource {
+  ROLE_POLICY
+  DIRECT_REQUEST
+  MOVER_TRANSITION
+  ORPHAN_IMPORT
+}
+
+enum GrantStatus {
+  PENDING
+  ACTIVE
+  PENDING_REVOCATION
+  REVOKED
+  EXPIRED
+}
+
+enum WorkflowType {
+  JOINER
+  MOVER
+  LEAVER
+  ACCESS_REQUEST
+}
+
+enum WorkflowStatus {
+  PENDING
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  PROVISIONING
+  VERIFYING
+  COMPLETED
+  FAILED
+}
+
+enum StepStatus {
+  PENDING
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ESCALATED
+}
+
+enum ConnectorHealth {
+  HEALTHY
+  DEGRADED
+  DOWN
+}
+
+enum ConnectorOperation {
+  CREATE_USER
+  UPDATE_USER
+  DEACTIVATE_USER
+  GET_USER
+  UPDATE_GROUPS
+}
+
+enum ConnectorRunStatus {
+  SUCCESS
+  FAILED
+  RETRYING
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  OVERDUE
+}
+
+enum ReviewDecision {
+  PENDING
+  APPROVED
+  REVOKED
+}
+
+enum AuditSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum RiskFindingStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole  @default(EMPLOYEE)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  employeeId   String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee              Employee?        @relation("UserEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  initiatedWorkflows    WorkflowInstance[] @relation("WorkflowInitiator")
+  requestedApprovals    Approval[]       @relation("ApprovalRequester")
+  assignedApprovals     Approval[]       @relation("ApprovalApprover")
+  grantedAccessGrants   AccessGrant[]    @relation("GrantGrantedBy")
+  createdCampaigns      ReviewCampaign[] @relation("CampaignCreator")
+  assignedReviewItems   ReviewItem[]     @relation("ReviewItemReviewer")
+  auditEvents           AuditEvent[]     @relation("AuditActor")
+  notifications         Notification[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String   @unique
+  description String?
+  costCenter  String?
+  managerId   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  manager   Employee?  @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+  employees Employee[] @relation("EmployeeDepartment")
+  positions Position[]
+  roles     Role[]
+
+  @@map("departments")
+}
+
+model Position {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  title         String
+  level         String
+  departmentId  String
+  defaultRoleId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  department  Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  defaultRole Role?      @relation("PositionDefaultRole", fields: [defaultRoleId], references: [id], onDelete: SetNull)
+  employees   Employee[]
+
+  @@index([departmentId])
+  @@map("positions")
+}
+
+model Employee {
+  id              String         @id @default(cuid())
+  employeeCode    String         @unique
+  firstName       String
+  lastName        String
+  email           String         @unique
+  departmentId    String
+  positionId      String
+  managerId       String?
+  status          EmployeeStatus @default(PRE_HIRE)
+  hireDate        DateTime
+  terminationDate DateTime?
+  location        String         @default("Remote")
+  employmentType  String         @default("Full-Time")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  department           Department            @relation("EmployeeDepartment", fields: [departmentId], references: [id])
+  position             Position              @relation(fields: [positionId], references: [id])
+  manager              Employee?             @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports        Employee[]            @relation("EmployeeManager")
+  managedDepartments   Department[]          @relation("DepartmentManager")
+  userAccount          User?                 @relation("UserEmployee")
+  desiredRoles         EmployeeRole[]
+  accessGrants         AccessGrant[]
+  workflowInstances    WorkflowInstance[]
+  subjectApprovals     Approval[]            @relation("ApprovalSubject")
+  appAccounts          ConnectedAppAccount[]
+  connectorRuns        ConnectorRun[]
+  reviewItems          ReviewItem[]
+  auditEvents          AuditEvent[]
+  riskFindings         RiskFinding[]
+
+  @@index([departmentId])
+  @@index([positionId])
+  @@index([status])
+  @@index([managerId])
+  @@map("employees")
+}
+
+model Role {
+  id           String           @id @default(cuid())
+  code         String           @unique
+  name         String
+  description  String?
+  departmentId String?
+  isPrivileged Boolean          @default(false)
+  riskLevel    SensitivityLevel @default(LOW)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  department       Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  defaultPositions Position[]        @relation("PositionDefaultRole")
+  roleEntitlements RoleEntitlement[]
+  employeeRoles    EmployeeRole[]
+
+  @@index([departmentId])
+  @@map("roles")
+}
+
+model ConnectedApp {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  name            String
+  category        String
+  description     String?
+  scimBaseUrl     String
+  isMock          Boolean         @default(true)
+  healthStatus    ConnectorHealth @default(HEALTHY)
+  simulateFailure Boolean         @default(false)
+  simulateSlowMs  Int             @default(0)
+  lastHealthCheck DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  entitlements  Entitlement[]
+  accounts      ConnectedAppAccount[]
+  connectorRuns ConnectorRun[]
+
+  @@map("connected_apps")
+}
+
+model Entitlement {
+  id                String           @id @default(cuid())
+  code              String           @unique
+  name              String
+  description       String?
+  appId             String
+  resourceType      String           @default("PERMISSION")
+  scimGroupName     String?
+  sensitivity       SensitivityLevel @default(LOW)
+  requiresApproval  Boolean          @default(false)
+  defaultExpiryDays Int?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  app              ConnectedApp      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  roleEntitlements RoleEntitlement[]
+  accessGrants     AccessGrant[]
+  approvals        Approval[]
+  reviewItems      ReviewItem[]
+  riskFindings     RiskFinding[]
+
+  @@index([appId])
+  @@index([sensitivity])
+  @@map("entitlements")
+}
+
+model RoleEntitlement {
+  id            String   @id @default(cuid())
+  roleId        String
+  entitlementId String
+  isRequired    Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  entitlement Entitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, entitlementId])
+  @@map("role_entitlements")
+}
+
+model EmployeeRole {
+  id             String    @id @default(cuid())
+  employeeId     String
+  roleId         String
+  isPrimary      Boolean   @default(false)
+  assignedAt     DateTime  @default(now())
+  effectiveUntil DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  role     Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, roleId])
+  @@index([employeeId])
+  @@map("employee_roles")
+}
+
+model AccessGrant {
+  id                 String      @id @default(cuid())
+  employeeId         String
+  entitlementId      String
+  source             GrantSource @default(ROLE_POLICY)
+  status             GrantStatus @default(PENDING)
+  grantedById        String?
+  workflowInstanceId String?
+  externalAccountId  String?
+  grantedAt          DateTime?
+  expiresAt          DateTime?
+  scheduledRevokeAt  DateTime?
+  revokedAt          DateTime?
+  revokedReason      String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  entitlement      Entitlement       @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+  grantedBy        User?             @relation("GrantGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+  reviewItems      ReviewItem[]
+  riskFindings     RiskFinding[]
+
+  @@index([employeeId, status])
+  @@index([entitlementId])
+  @@index([expiresAt])
+  @@map("access_grants")
+}
+
+model ConnectedAppAccount {
+  id           String        @id @default(cuid())
+  appId        String
+  employeeId   String?
+  externalId   String
+  username     String
+  email        String
+  displayName  String
+  status       AccountStatus @default(ACTIVE)
+  groups       String[]      @default([])
+  lastSyncedAt DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  app      ConnectedApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+  employee Employee?    @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@unique([appId, externalId])
+  @@unique([appId, username])
+  @@index([employeeId])
+  @@index([status])
+  @@map("connected_app_accounts")
+}
+
+model WorkflowInstance {
+  id                 String         @id @default(cuid())
+  idempotencyKey     String         @unique
+  type               WorkflowType
+  status             WorkflowStatus @default(PENDING)
+  employeeId         String
+  initiatedById      String?
+  targetDepartmentId String?
+  targetPositionId   String?
+  summary            String
+  metadata           Json?
+  auditEvidence      Json?
+  deadlineAt         DateTime?
+  escalatedAt        DateTime?
+  escalationReason   String?
+  retryCount         Int            @default(0)
+  errorMessage       String?
+  completedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  employee      Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  initiatedBy   User?          @relation("WorkflowInitiator", fields: [initiatedById], references: [id], onDelete: SetNull)
+  steps         WorkflowStep[]
+  approvals     Approval[]
+  accessGrants  AccessGrant[]
+  connectorRuns ConnectorRun[]
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([type])
+  @@index([deadlineAt])
+  @@map("workflow_instances")
+}
+
+model WorkflowStep {
+  id           String     @id @default(cuid())
+  workflowId   String
+  stepOrder    Int
+  name         String
+  stepType     String
+  status       StepStatus @default(PENDING)
+  payload      Json?
+  result       Json?
+  errorMessage String?
+  retryCount   Int        @default(0)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  workflow  WorkflowInstance @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  approvals Approval[]
+
+  @@unique([workflowId, stepOrder])
+  @@index([workflowId, status])
+  @@map("workflow_steps")
+}
+
+model Approval {
+  id                String         @id @default(cuid())
+  workflowId        String
+  stepId            String?
+  requesterId       String?
+  subjectEmployeeId String
+  approverId        String?
+  requiredRole      UserRole       @default(MANAGER)
+  entitlementId     String?
+  title             String
+  description       String?
+  status            ApprovalStatus @default(PENDING)
+  decisionComment   String?
+  decidedAt         DateTime?
+  deadlineAt        DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  workflow        WorkflowInstance @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  step            WorkflowStep?    @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  requester       User?            @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  subjectEmployee Employee         @relation("ApprovalSubject", fields: [subjectEmployeeId], references: [id], onDelete: Cascade)
+  approver        User?            @relation("ApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  entitlement     Entitlement?     @relation(fields: [entitlementId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([workflowId])
+  @@index([subjectEmployeeId])
+  @@map("approvals")
+}
+
+model ConnectorRun {
+  id              String             @id @default(cuid())
+  appId           String
+  workflowId      String?
+  employeeId      String?
+  operation       ConnectorOperation
+  status          ConnectorRunStatus
+  idempotencyKey  String?
+  requestPayload  Json?
+  responsePayload Json?
+  httpStatus      Int?
+  durationMs      Int                @default(0)
+  attempt         Int                @default(1)
+  errorMessage    String?
+  createdAt       DateTime           @default(now())
+
+  app      ConnectedApp      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  workflow WorkflowInstance? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  employee Employee?         @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([appId, createdAt])
+  @@index([workflowId])
+  @@index([status])
+  @@map("connector_runs")
+}
+
+model ReviewCampaign {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  status      CampaignStatus @default(ACTIVE)
+  createdById String?
+  dueDate     DateTime
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  createdBy User?        @relation("CampaignCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items     ReviewItem[]
+
+  @@index([status])
+  @@map("review_campaigns")
+}
+
+model ReviewItem {
+  id            String         @id @default(cuid())
+  campaignId    String
+  employeeId    String
+  reviewerId    String?
+  accessGrantId String?
+  entitlementId String
+  decision      ReviewDecision @default(PENDING)
+  comment       String?
+  decidedAt     DateTime?
+  dueDate       DateTime
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  campaign    ReviewCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  employee    Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewer    User?          @relation("ReviewItemReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  accessGrant AccessGrant?   @relation(fields: [accessGrantId], references: [id], onDelete: SetNull)
+  entitlement Entitlement    @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, decision])
+  @@index([reviewerId])
+  @@map("review_items")
+}
+
+model AuditEvent {
+  id          String        @id @default(cuid())
+  actorUserId String?
+  actorEmail  String
+  action      String
+  entityType  String
+  entityId    String
+  employeeId  String?
+  severity    AuditSeverity @default(INFO)
+  details     Json?
+  ipAddress   String?
+  createdAt   DateTime      @default(now())
+
+  actorUser User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  employee  Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([employeeId])
+  @@index([action])
+  @@map("audit_events")
+}
+
+model Notification {
+  id             String   @id @default(cuid())
+  userId         String?
+  recipientEmail String
+  channel        String   @default("IN_APP")
+  title          String
+  message        String
+  type           String   @default("INFO")
+  isRead         Boolean  @default(false)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model RiskFinding {
+  id             String            @id @default(cuid())
+  employeeId     String
+  entitlementId  String
+  accessGrantId  String?
+  riskScore      Int
+  mlAnomalyScore Float
+  ruleScore      Int
+  severity       SensitivityLevel
+  reason         String
+  peerSupportPct Float
+  status         RiskFindingStatus @default(OPEN)
+  detectedAt     DateTime          @default(now())
+  resolvedAt     DateTime?
+
+  employee    Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  entitlement Entitlement  @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+  accessGrant AccessGrant? @relation(fields: [accessGrantId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, entitlementId])
+  @@index([riskScore])
+  @@index([status])
+  @@map("risk_findings")
+}

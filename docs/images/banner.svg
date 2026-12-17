@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="60%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="360" rx="16" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="16" fill="url(#grid)"/>
+
+  <!-- Shield Icon -->
+  <g transform="translate(80, 96)">
+    <rect width="72" height="72" rx="18" fill="#FFFFFF"/>
+    <path d="M36 14L54 22V35C54 46.2 46.3 56.5 36 59.6C25.7 56.5 18 46.2 18 35V22L36 14Z" stroke="#09090B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M28.4 36.4L33.6 41.6L44.4 30.4" stroke="#2563EB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="176" y="138" fill="#FFFFFF" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1">Provisio</text>
+  <text x="176" y="176" fill="#93C5FD" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22" font-weight="500">Intelligent Identity Lifecycle &amp; Access Governance Platform</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(80, 224)" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500">
+    <rect x="0" y="0" width="215" height="38" rx="8" fill="#18181B" stroke="#27272A"/>
+    <text x="18" y="24" fill="#E4E4E7">Joiner · Mover · Leaver FSM</text>
+
+    <rect x="231" y="0" width="200" height="38" rx="8" fill="#18181B" stroke="#27272A"/>
+    <text x="249" y="24" fill="#E4E4E7">SCIM 2.0 Provisioning</text>
+
+    <rect x="447" y="0" width="235" height="38" rx="8" fill="#18181B" stroke="#27272A"/>
+    <text x="465" y="24" fill="#E4E4E7">scikit-learn Risk Intelligence</text>
+
+    <rect x="698" y="0" width="225" height="38" rx="8" fill="#18181B" stroke="#27272A"/>
+    <text x="716" y="24" fill="#E4E4E7">Maker-Checker &amp; Audit</text>
+  </g>
+
+  <text x="80" y="315" fill="#71717A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">Next.js App Router · TypeScript · PostgreSQL · Prisma ORM · Python FastAPI · Docker</text>
+</svg>

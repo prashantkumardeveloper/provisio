@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" fill="none">
+  <rect width="1200" height="620" rx="16" fill="#FFFFFF" stroke="#E4E4E7"/>
+  <text x="48" y="52" fill="#09090B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">Provisio — Enterprise System Architecture</text>
+  <text x="48" y="78" fill="#71717A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14">Coherent hybrid architecture: Next.js + PostgreSQL durable core + Python FastAPI ML Risk Engine + SCIM 2.0</text>
+
+  <!-- Layer 1: Clients -->
+  <rect x="48" y="110" width="1104" height="96" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="72" y="138" fill="#2563EB" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">PRESENTATION &amp; INBOUND EVENTS</text>
+  <rect x="72" y="152" width="320" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="90" y="176" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Enterprise Console (Next.js App Router + Recharts)</text>
+
+  <rect x="424" y="152" width="320" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="442" y="176" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">HRIS Webhook Producer (HIRE / TRANSFER / TERM)</text>
+
+  <rect x="776" y="152" width="348" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="794" y="176" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">RBAC Auth (JWT HTTP-Only Cookie + Middleware)</text>
+
+  <!-- Layer 2: Backend Services -->
+  <rect x="48" y="238" width="730" height="190" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="72" y="266" fill="#1D4ED8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">CORE GOVERNANCE &amp; WORKFLOW BACKEND (NEXT.JS API ROUTES + SERVICES)</text>
+
+  <rect x="72" y="284" width="215" height="60" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="86" y="309" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">JML Workflow Engine</text>
+  <text x="86" y="328" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Idempotent 7-state FSM + Retries</text>
+
+  <rect x="304" y="284" width="215" height="60" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="318" y="309" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Maker-Checker &amp; RBAC</text>
+  <text x="318" y="328" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">No self-approval + Access Reviews</text>
+
+  <rect x="536" y="284" width="220" height="60" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="550" y="309" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Access &amp; Orphan Engine</text>
+  <text x="550" y="328" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Desired vs Actual Diff + Drift</text>
+
+  <rect x="72" y="358" width="335" height="52" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="86" y="381" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Append-Only Audit &amp; Notification Bus</text>
+  <text x="86" y="399" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">CSV &amp; PDF Exports · In-App + Email Abstraction</text>
+
+  <rect x="424" y="358" width="332" height="52" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="438" y="381" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">SCIM 2.0 Connector Dispatcher</text>
+  <text x="438" y="399" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Provisio Mail · CRM · Project Workspace (Simulated)</text>
+
+  <!-- Layer 2 Right: AI/ML Service -->
+  <rect x="802" y="238" width="350" height="190" rx="12" fill="#F5F3FF" stroke="#DDD6FE"/>
+  <text x="826" y="266" fill="#6D28D9" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">AI / ML RISK SERVICE (PYTHON FASTAPI)</text>
+  <rect x="826" y="286" width="302" height="124" rx="8" fill="#FFFFFF" stroke="#C4B5FD"/>
+  <text x="844" y="314" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">scikit-learn IsolationForest</text>
+  <text x="844" y="338" fill="#475569" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">• Peer-group anomaly scoring</text>
+  <text x="844" y="358" fill="#475569" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">• Hybrid Rule + ML risk explanations</text>
+  <text x="844" y="378" fill="#475569" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">• Role-mining baseline suggestions</text>
+  <text x="844" y="398" fill="#7C3AED" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">Advisory Only — Policy Governs Enforcement</text>
+
+  <!-- Layer 3: Database + Mock SaaS -->
+  <rect x="48" y="460" width="540" height="118" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="72" y="488" fill="#047857" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">POSTGRESQL + PRISMA ORM (17 NORMALIZED TABLES)</text>
+  <text x="72" y="514" fill="#064E3B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">users · employees · departments · positions · roles · entitlements</text>
+  <text x="72" y="536" fill="#064E3B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">access_grants (actual) vs role_entitlements (desired) · audit_events</text>
+  <text x="72" y="558" fill="#064E3B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">workflow_instances · workflow_steps · approvals · review_campaigns</text>
+
+  <rect x="612" y="460" width="540" height="118" rx="12" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="636" y="488" fill="#B45309" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">SIMULATED SCIM 2.0 SAAS TARGETS (/api/scim/v2/*)</text>
+  <rect x="636" y="506" width="154" height="52" rx="8" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="654" y="530" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Provisio Mail</text>
+  <text x="654" y="547" fill="#78716C" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Mock SCIM Users</text>
+
+  <rect x="804" y="506" width="154" height="52" rx="8" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="822" y="530" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Provisio CRM</text>
+  <text x="822" y="547" fill="#78716C" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Fault &amp; Delay Sim</text>
+
+  <rect x="972" y="506" width="160" height="52" rx="8" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="986" y="530" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Project Workspace</text>
+  <text x="986" y="547" fill="#78716C" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11">Group Sync Logs</text>
+</svg>

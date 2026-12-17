@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: provisio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: provisio
+    ports:
+      - "5432:5432"
+    volumes:
+      - provisio_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d provisio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: provisio-ml
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: provisio-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/provisio?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-provisio-docker-secret-change-in-production-32bytes}
+      ML_SERVICE_URL: http://ml-service:8001
+      HRIS_WEBHOOK_SECRET: ${HRIS_WEBHOOK_SECRET:-provisio-hris-webhook-demo-secret}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+
+volumes:
+  provisio_pgdata:

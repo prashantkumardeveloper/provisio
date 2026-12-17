@@ -1,0 +1,15 @@
+export const DEVELOPER_CONFIG = {
+  name: "Prashant Kumar",
+  role: "Enterprise Systems Architect & Full-Stack Engineer",
+  email: "developer.prashant.kumar@gmail.com",
+  emailHref: "mailto:developer.prashant.kumar@gmail.com",
+  mobile: "+91 8102985206",
+  mobileHref: "tel:+918102985206",
+  attribution: "Designed & Developed by Prashant Kumar",
+  githubUsername: "prashantkumardeveloper",
+  repositoryName: "provisio",
+  repositoryUrl: "https://github.com/prashantkumardeveloper/provisio",
+  supportHours: "Mon - Fri, 09:00 - 18:00 IST",
+  productName: "Provisio",
+  productTagline: "Intelligent Identity Lifecycle & Access Governance.",
+} as const;

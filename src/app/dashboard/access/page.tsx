@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Ghost, ShieldAlert, KeyRound } from "lucide-react";
+import { Plus, Trash2, Ghost, ShieldAlert, KeyRound, Pencil } from "lucide-react";
 import {
   Badge,
   Button,
@@ -81,6 +81,7 @@ export default function AccessCatalogPage() {
   const [loading, setLoading] = useState(true);
 
   const [roleModal, setRoleModal] = useState(false);
+  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
   const [roleForm, setRoleForm] = useState({
     code: "",
     name: "",
@@ -90,42 +91,71 @@ export default function AccessCatalogPage() {
     entitlementIds: [] as string[],
   });
 
+  const [grantModal, setGrantModal] = useState(false);
+  const [employeesList, setEmployeesList] = useState<
+    Array<{ id: string; firstName: string; lastName: string; employeeCode: string }>
+  >([]);
+  const [grantForm, setGrantForm] = useState({
+    employeeId: "",
+    entitlementId: "",
+    justification: "",
+  });
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [rRes, eRes, gRes, oRes] = await Promise.all([
+      const [rRes, eRes, gRes, oRes, empRes] = await Promise.all([
         fetch("/api/roles"),
         fetch("/api/entitlements"),
         fetch(`/api/access-grants${grantFilter ? `?filter=${grantFilter}` : ""}`),
         fetch("/api/orphans"),
+        fetch("/api/employees?pageSize=100"),
       ]);
       if (rRes.ok) setRoles((await rRes.json()).data.roles || []);
-      if (eRes.ok) setEntitlements((await eRes.json()).data.entitlements || []);
+      if (eRes.ok) {
+        const ents = (await eRes.json()).data.entitlements || [];
+        setEntitlements(ents);
+        if (ents.length > 0 && !grantForm.entitlementId) {
+          setGrantForm((f) => ({ ...f, entitlementId: ents[0].id }));
+        }
+      }
       if (gRes.ok) setGrants((await gRes.json()).data.grants || []);
       if (oRes.ok) setOrphans((await oRes.json()).data.orphans || []);
+      if (empRes.ok) {
+        const emps = (await empRes.json()).data.items || [];
+        setEmployeesList(emps);
+        if (emps.length > 0 && !grantForm.employeeId) {
+          setGrantForm((f) => ({ ...f, employeeId: emps[0].id }));
+        }
+      }
     } finally {
       setLoading(false);
     }
-  }, [grantFilter]);
+  }, [grantFilter, grantForm.employeeId, grantForm.entitlementId]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  const handleCreateRole = async (e: React.FormEvent) => {
+  const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/roles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(roleForm),
-    });
+    const isEdit = Boolean(editingRoleId);
+    const res = await fetch(
+      isEdit ? `/api/roles/${editingRoleId}` : "/api/roles",
+      {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(roleForm),
+      }
+    );
     const json = await res.json();
     if (!res.ok) {
-      toast({ type: "error", title: "Role creation failed", description: json.error });
+      toast({ type: "error", title: "Role save failed", description: json.error });
       return;
     }
-    toast({ type: "success", title: "Role created" });
+    toast({ type: "success", title: isEdit ? "Role updated" : "Role created" });
     setRoleModal(false);
+    setEditingRoleId(null);
     setRoleForm({
       code: "",
       name: "",
@@ -134,6 +164,29 @@ export default function AccessCatalogPage() {
       isPrivileged: false,
       entitlementIds: [],
     });
+    loadAll();
+  };
+
+  const handleGrantDirectAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/access-grants", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(grantForm),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      toast({ type: "error", title: "Grant failed", description: json.error });
+      return;
+    }
+    toast({
+      type: json.data.pendingApproval ? "info" : "success",
+      title: json.data.pendingApproval
+        ? "Approval requested for sensitive entitlement"
+        : "Access granted & SCIM synced",
+    });
+    setGrantModal(false);
+    setGrantForm((f) => ({ ...f, justification: "" }));
     loadAll();
   };
 
@@ -176,10 +229,29 @@ export default function AccessCatalogPage() {
             orphan accounts.
           </p>
         </div>
-        <Button onClick={() => setRoleModal(true)}>
-          <Plus className="h-4 w-4" />
-          New Role Policy
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setGrantModal(true)}>
+            <KeyRound className="h-4 w-4" />
+            Request / Grant Access
+          </Button>
+          <Button
+            onClick={() => {
+              setEditingRoleId(null);
+              setRoleForm({
+                code: "",
+                name: "",
+                description: "",
+                riskLevel: "MEDIUM",
+                isPrivileged: false,
+                entitlementIds: [],
+              });
+              setRoleModal(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            New Role Policy
+          </Button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -221,14 +293,37 @@ export default function AccessCatalogPage() {
                       {role.code} · {role._count.employeeRoles} assigned employee(s)
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDeleteRole(role.id)}
-                    title="Delete role"
-                  >
-                    <Trash2 className="h-4 w-4 text-zinc-400 hover:text-red-600" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setEditingRoleId(role.id);
+                        setRoleForm({
+                          code: role.code,
+                          name: role.name,
+                          description: role.description || "",
+                          riskLevel: role.riskLevel,
+                          isPrivileged: role.isPrivileged,
+                          entitlementIds: role.roleEntitlements.map(
+                            (re) => re.entitlement.id
+                          ),
+                        });
+                        setRoleModal(true);
+                      }}
+                      title="Edit role"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-zinc-400 hover:text-blue-600" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteRole(role.id)}
+                      title="Delete role"
+                    >
+                      <Trash2 className="h-4 w-4 text-zinc-400 hover:text-red-600" />
+                    </Button>
+                  </div>
                 </div>
                 {role.description && (
                   <p className="mt-2 text-xs text-zinc-500">{role.description}</p>
@@ -397,17 +492,20 @@ export default function AccessCatalogPage() {
         </div>
       )}
 
-      {/* New Role Modal */}
+      {/* Role Modal (Create / Edit) */}
       {roleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <Card className="w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold">Create Role Bundle</h2>
-            <form onSubmit={handleCreateRole} className="mt-4 space-y-3">
+            <h2 className="text-lg font-semibold">
+              {editingRoleId ? "Edit Role Bundle" : "Create Role Bundle"}
+            </h2>
+            <form onSubmit={handleSaveRole} className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium block mb-1">Role Code</label>
                   <Input
                     required
+                    disabled={Boolean(editingRoleId)}
                     placeholder="ROLE_DATA_ENG"
                     value={roleForm.code}
                     onChange={(e) => setRoleForm({ ...roleForm, code: e.target.value })}
@@ -479,11 +577,82 @@ export default function AccessCatalogPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setRoleModal(false)}
+                  onClick={() => {
+                    setRoleModal(false);
+                    setEditingRoleId(null);
+                  }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit">Create Role</Button>
+                <Button type="submit">
+                  {editingRoleId ? "Save Changes" : "Create Role"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Grant / Request Access Modal */}
+      {grantModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-lg font-semibold">Grant / Request Entitlement</h2>
+            <p className="text-xs text-zinc-500 mt-1">
+              Sensitive entitlements automatically route through maker-checker
+              approval before provisioning.
+            </p>
+            <form onSubmit={handleGrantDirectAccess} className="mt-4 space-y-3">
+              <div>
+                <label className="text-xs font-medium block mb-1">Employee</label>
+                <Select
+                  value={grantForm.employeeId}
+                  onChange={(e) =>
+                    setGrantForm({ ...grantForm, employeeId: e.target.value })
+                  }
+                >
+                  {employeesList.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.firstName} {emp.lastName} ({emp.employeeCode})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium block mb-1">Entitlement</label>
+                <Select
+                  value={grantForm.entitlementId}
+                  onChange={(e) =>
+                    setGrantForm({ ...grantForm, entitlementId: e.target.value })
+                  }
+                >
+                  {entitlements.map((ent) => (
+                    <option key={ent.id} value={ent.id}>
+                      {ent.name} ({ent.app.name}) [{ent.sensitivity}]
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium block mb-1">Justification</label>
+                <Input
+                  required
+                  placeholder="Business reason for access request..."
+                  value={grantForm.justification}
+                  onChange={(e) =>
+                    setGrantForm({ ...grantForm, justification: e.target.value })
+                  }
+                />
+              </div>
+              <div className="pt-3 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setGrantModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Submit Request</Button>
               </div>
             </form>
           </Card>

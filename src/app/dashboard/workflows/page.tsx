@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { RotateCcw, ClockAlert, CheckCircle2, XCircle, Circle } from "lucide-react";
 import {
   Badge,
@@ -43,12 +44,13 @@ interface WorkflowRow {
   }>;
 }
 
-export default function WorkflowsPage() {
+function WorkflowsContent() {
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [workflows, setWorkflows] = useState<WorkflowRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [typeFilter, setTypeFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "");
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -224,5 +226,13 @@ export default function WorkflowsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function WorkflowsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <WorkflowsContent />
+    </Suspense>
   );
 }

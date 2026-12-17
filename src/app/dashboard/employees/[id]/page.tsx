@@ -73,6 +73,14 @@ interface EmployeeDetailPayload {
     createdAt: string;
     errorMessage: string | null;
   }>;
+  riskFindings: Array<{
+    id: string;
+    riskScore: number;
+    severity: string;
+    reason: string;
+    status: string;
+    entitlement: { code: string; name: string };
+  }>;
   auditEvents: Array<{
     id: string;
     action: string;
@@ -276,7 +284,7 @@ export default function EmployeeDetailPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-sm font-semibold">Lifecycle Workflow &amp; Audit History</h2>
+          <h2 className="text-sm font-semibold">Lifecycle Workflows</h2>
           <div className="mt-4 space-y-2.5">
             {data.workflows.map((wf) => (
               <div
@@ -296,6 +304,64 @@ export default function EmployeeDetailPage() {
                 </p>
               </div>
             ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Risk Findings & Audit Events */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-5">
+          <h2 className="text-sm font-semibold">AI/ML Risk Findings</h2>
+          <div className="mt-4 space-y-2.5">
+            {data.riskFindings.length === 0 ? (
+              <p className="text-xs text-zinc-500">No risk anomalies detected.</p>
+            ) : (
+              data.riskFindings.map((rf) => (
+                <div
+                  key={rf.id}
+                  className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold">
+                      {rf.entitlement.name} ({rf.entitlement.code})
+                    </span>
+                    <Badge variant={statusBadgeVariant(rf.severity)}>
+                      Score {rf.riskScore} · {rf.status}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-500">{rf.reason}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <h2 className="text-sm font-semibold">Employee Audit Events</h2>
+          <div className="mt-4 space-y-2 max-h-72 overflow-y-auto">
+            {data.auditEvents.length === 0 ? (
+              <p className="text-xs text-zinc-500">No audit events recorded.</p>
+            ) : (
+              data.auditEvents.map((ae) => (
+                <div
+                  key={ae.id}
+                  className="flex items-center justify-between rounded-lg border border-zinc-200 dark:border-zinc-800 p-2.5 text-xs"
+                >
+                  <div>
+                    <p className="font-mono font-medium">{ae.action}</p>
+                    <p className="text-zinc-500">by {ae.actorEmail}</p>
+                  </div>
+                  <div className="text-right">
+                    <Badge variant={statusBadgeVariant(ae.severity)}>
+                      {ae.severity}
+                    </Badge>
+                    <p className="text-[11px] text-zinc-400 mt-1">
+                      {formatDateTime(ae.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </div>

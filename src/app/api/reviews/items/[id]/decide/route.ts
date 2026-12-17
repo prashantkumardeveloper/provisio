@@ -8,6 +8,7 @@ import {
   requirePermission,
 } from "@/lib/api/response";
 import { recordAuditEvent } from "@/lib/audit";
+import { revokeGrantAndSyncScim } from "@/lib/access/service";
 
 const decideItemSchema = z.object({
   decision: z.enum(["APPROVED", "REVOKED"]),
@@ -49,22 +50,10 @@ export async function POST(
     });
 
     if (data.decision === "REVOKED" && item.accessGrantId) {
-      await prisma.accessGrant.update({
-        where: { id: item.accessGrantId },
-        data: {
-          status: "REVOKED",
-          revokedAt: new Date(),
-          revokedReason: data.comment || "Revoked during access review campaign",
-        },
-      });
-      await prisma.riskFinding.updateMany({
-        where: {
-          employeeId: item.employeeId,
-          entitlementId: item.entitlementId,
-          status: "OPEN",
-        },
-        data: { status: "RESOLVED", resolvedAt: new Date() },
-      });
+      await revokeGrantAndSyncScim(
+        item.accessGrantId,
+        data.comment || "Revoked during access review campaign"
+      );
     }
 
     // Check if campaign is now complete

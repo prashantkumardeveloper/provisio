@@ -6,8 +6,12 @@ import {
   initiateLeaverWorkflow,
   decideApproval,
   retryWorkflow,
+  scanAndEscalateDeadlines,
 } from "@/lib/workflow/engine";
-import { getEmployeeAccessComparison } from "@/lib/access/service";
+import {
+  getEmployeeAccessComparison,
+  revokeGrantAndSyncScim,
+} from "@/lib/access/service";
 
 const describeIfDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
@@ -83,6 +87,29 @@ describeIfDb("Provisio End-to-End Lifecycle & Security Invariants (PostgreSQL)",
     expect(comparison?.summary.excessCount).toBe(0);
     expect(comparison?.summary.pendingRevocationCount).toBe(0);
 
+    // Verify revoked Engineering repo grant has status REVOKED
+    const revokedEngGrant = await prisma.accessGrant.findFirst({
+      where: {
+        employeeId: emp.id,
+        entitlement: { code: "WS_ENG_REPO" },
+      },
+    });
+    expect(revokedEngGrant?.status).toBe("REVOKED");
+
+    // Verify SCIM group sync on direct grant revocation
+    const dealGrant = await prisma.accessGrant.findFirstOrThrow({
+      where: {
+        employeeId: emp.id,
+        status: "ACTIVE",
+        entitlement: { code: "CRM_DEAL_EDITOR" },
+      },
+    });
+    await revokeGrantAndSyncScim(dealGrant.id, "Integration test revocation");
+    const crmAccountAfterRevoke = await prisma.connectedAppAccount.findFirst({
+      where: { employeeId: emp.id, app: { slug: "provisio-crm" } },
+    });
+    expect(crmAccountAfterRevoke?.groups).not.toContain("crm-sales-editors");
+
     // Leaver invariant: simulate CRM failure -> must NEVER mark COMPLETED while active access remains!
     await prisma.connectedApp.update({
       where: { slug: "provisio-crm" },
@@ -155,5 +182,85 @@ describeIfDb("Provisio End-to-End Lifecycle & Security Invariants (PostgreSQL)",
 
     // Independent security analyst can approve (check without mutating seeded approval if needed, or verify role)
     expect(secUser.id).not.toBe(pendingApproval.requesterId);
+  });
+
+  it("executes ACCESS_REQUEST approval and scans overdue deadlines cleanly", async () => {
+    const targetEmp = await prisma.employee.findUniqueOrThrow({
+      where: { email: "employee@provisio.io" },
+    });
+    const sensitiveEnt = await prisma.entitlement.findUniqueOrThrow({
+      where: { code: "MAIL_EXEC_ARCHIVE" },
+      include: { app: true },
+    });
+
+    const wf = await prisma.workflowInstance.create({
+      data: {
+        idempotencyKey: `test-access-req-${Date.now()}`,
+        type: "ACCESS_REQUEST",
+        status: "AWAITING_APPROVAL",
+        employeeId: targetEmp.id,
+        initiatedById: hrUser.id,
+        summary: "Test sensitive access request",
+        deadlineAt: new Date(Date.now() - 3600_000),
+        metadata: { entitlementId: sensitiveEnt.id },
+      },
+    });
+    const step = await prisma.workflowStep.create({
+      data: {
+        workflowId: wf.id,
+        stepOrder: 1,
+        name: "Approval Gate",
+        stepType: "APPROVAL",
+        status: "AWAITING_APPROVAL",
+      },
+    });
+    const approval = await prisma.approval.create({
+      data: {
+        workflowId: wf.id,
+        stepId: step.id,
+        requesterId: hrUser.id,
+        subjectEmployeeId: targetEmp.id,
+        requiredRole: "SECURITY_ANALYST",
+        entitlementId: sensitiveEnt.id,
+        title: "Test Sensitive Mail Archive",
+        status: "PENDING",
+        deadlineAt: new Date(Date.now() - 3600_000),
+      },
+    });
+
+    const escalated = await scanAndEscalateDeadlines({
+      userId: adminUser.id,
+      email: adminUser.email,
+    });
+    expect(escalated).toBeGreaterThanOrEqual(1);
+
+    // Re-open escalated approval to PENDING so decideApproval can execute ACCESS_REQUEST
+    await prisma.approval.update({
+      where: { id: approval.id },
+      data: { status: "PENDING" },
+    });
+
+    const decided = await decideApproval({
+      approvalId: approval.id,
+      decision: "APPROVED",
+      comment: "Approved in integration audit",
+      session: {
+        userId: secUser.id,
+        email: secUser.email,
+        name: "Security",
+        role: "SECURITY_ANALYST",
+        employeeId: secUser.employeeId,
+      },
+    });
+    expect(decided.workflowStatus).toBe("COMPLETED");
+
+    const granted = await prisma.accessGrant.findFirst({
+      where: {
+        employeeId: targetEmp.id,
+        entitlementId: sensitiveEnt.id,
+        status: "ACTIVE",
+      },
+    });
+    expect(granted).not.toBeNull();
   });
 });

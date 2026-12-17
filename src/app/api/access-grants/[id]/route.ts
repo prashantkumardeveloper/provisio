@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/db";
 import {
   apiError,
   apiOk,
@@ -7,6 +6,7 @@ import {
   requirePermission,
 } from "@/lib/api/response";
 import { recordAuditEvent } from "@/lib/audit";
+import { revokeGrantAndSyncScim } from "@/lib/access/service";
 
 export async function DELETE(
   req: NextRequest,
@@ -19,43 +19,21 @@ export async function DELETE(
       new URL(req.url).searchParams.get("reason") ||
       "Revoked by governance administrator";
 
-    const grant = await prisma.accessGrant.findUnique({
-      where: { id },
-      include: { entitlement: true },
-    });
-    if (!grant) return apiError("Access grant not found", 404);
-
-    const revoked = await prisma.accessGrant.update({
-      where: { id },
-      data: {
-        status: "REVOKED",
-        revokedAt: new Date(),
-        revokedReason: reason,
-      },
-    });
-
-    // Resolve any open risk finding tied to this grant
-    await prisma.riskFinding.updateMany({
-      where: {
-        employeeId: grant.employeeId,
-        entitlementId: grant.entitlementId,
-        status: "OPEN",
-      },
-      data: { status: "RESOLVED", resolvedAt: new Date() },
-    });
+    const result = await revokeGrantAndSyncScim(id, reason);
+    if (!result) return apiError("Access grant not found", 404);
 
     await recordAuditEvent({
       actorUserId: session.userId,
       actorEmail: session.email,
       action: "ACCESS_REVOKED",
       entityType: "AccessGrant",
-      entityId: grant.id,
-      employeeId: grant.employeeId,
+      entityId: result.grant.id,
+      employeeId: result.grant.employeeId,
       severity: "WARNING",
-      details: { entitlementCode: grant.entitlement.code, reason },
+      details: { entitlementCode: result.grant.entitlement.code, reason },
     });
 
-    return apiOk(revoked);
+    return apiOk(result.revoked);
   } catch (err) {
     return handleApiError(err);
   }

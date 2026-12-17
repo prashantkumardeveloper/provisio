@@ -1304,12 +1304,104 @@ export async function decideApproval(params: {
     const wf =
       approval.workflow.type === "MOVER"
         ? await executeMoverProvisioning(approval.workflowId, actor)
-        : await executeJoinerProvisioning(approval.workflowId, actor);
+        : approval.workflow.type === "ACCESS_REQUEST"
+          ? await executeAccessRequestProvisioning(approval.workflowId, actor)
+          : await executeJoinerProvisioning(approval.workflowId, actor);
 
     return { approval: updated, workflowStatus: wf.status };
   }
 
   return { approval: updated, workflowStatus: approval.workflow.status };
+}
+
+export async function executeAccessRequestProvisioning(
+  workflowId: string,
+  actor: { userId?: string | null; email: string }
+) {
+  const workflow = await prisma.workflowInstance.findUnique({
+    where: { id: workflowId },
+    include: { employee: true, steps: { orderBy: { stepOrder: "asc" } } },
+  });
+  if (!workflow) throw new HttpError("Workflow not found", 404);
+
+  const meta = (workflow.metadata ?? {}) as { entitlementId?: string };
+  if (!meta.entitlementId) {
+    throw new HttpError("ACCESS_REQUEST workflow missing entitlementId", 400);
+  }
+
+  const entitlement = await prisma.entitlement.findUnique({
+    where: { id: meta.entitlementId },
+    include: { app: true },
+  });
+  if (!entitlement) throw new HttpError("Entitlement not found", 404);
+
+  await prisma.workflowInstance.update({
+    where: { id: workflow.id },
+    data: { status: "PROVISIONING" },
+  });
+
+  await ensureActiveGrant({
+    employeeId: workflow.employeeId,
+    entitlement,
+    source: "DIRECT_REQUEST",
+    grantedById: actor.userId ?? workflow.initiatedById,
+    workflowInstanceId: workflow.id,
+  });
+
+  // Sync SCIM groups for this app including existing active grants
+  const appGrants = await prisma.accessGrant.findMany({
+    where: {
+      employeeId: workflow.employeeId,
+      status: "ACTIVE",
+      entitlement: { appId: entitlement.appId },
+    },
+    include: { entitlement: true },
+  });
+
+  const scimRes = await executeScimOperation({
+    app: entitlement.app,
+    operation: "UPDATE_GROUPS",
+    employee: workflow.employee,
+    workflowId: workflow.id,
+    groups: appGrants.map((g) => g.entitlement.scimGroupName || g.entitlement.code),
+    attempt: workflow.retryCount + 1,
+    idempotencyKey: `${workflow.id}-${entitlement.app.slug}-access-${workflow.retryCount + 1}`,
+  });
+
+  if (!scimRes.success) {
+    return prisma.workflowInstance.update({
+      where: { id: workflow.id },
+      data: { status: "FAILED", errorMessage: scimRes.errorMessage },
+      include: { steps: true, approvals: true },
+    });
+  }
+
+  const completed = await prisma.workflowInstance.update({
+    where: { id: workflow.id },
+    data: {
+      status: "COMPLETED",
+      completedAt: new Date(),
+      errorMessage: null,
+      auditEvidence: {
+        verifiedAt: new Date().toISOString(),
+        grantedEntitlement: entitlement.code,
+        syncedApp: entitlement.app.slug,
+      },
+    },
+    include: { steps: true, approvals: true },
+  });
+
+  await recordAuditEvent({
+    actorUserId: actor.userId,
+    actorEmail: actor.email,
+    action: "ACCESS_REQUEST_PROVISIONED",
+    entityType: "WorkflowInstance",
+    entityId: workflow.id,
+    employeeId: workflow.employeeId,
+    details: { entitlementCode: entitlement.code, app: entitlement.app.slug },
+  });
+
+  return completed;
 }
 
 export async function retryWorkflow(
@@ -1318,6 +1410,7 @@ export async function retryWorkflow(
 ) {
   const workflow = await prisma.workflowInstance.findUnique({
     where: { id: workflowId },
+    include: { approvals: true },
   });
   if (!workflow) throw new HttpError("Workflow not found", 404);
   if (workflow.status === "COMPLETED") {
@@ -1326,6 +1419,12 @@ export async function retryWorkflow(
   if (workflow.status === "AWAITING_APPROVAL") {
     throw new HttpError(
       "Workflow is awaiting approval and cannot bypass approval gate",
+      400
+    );
+  }
+  if (workflow.approvals.some((a) => a.status === "REJECTED")) {
+    throw new HttpError(
+      "Workflow was rejected at approval gate and cannot be retried",
       400
     );
   }
@@ -1351,6 +1450,9 @@ export async function retryWorkflow(
   }
   if (workflow.type === "MOVER") {
     return executeMoverProvisioning(workflowId, actor);
+  }
+  if (workflow.type === "ACCESS_REQUEST") {
+    return executeAccessRequestProvisioning(workflowId, actor);
   }
   return executeJoinerProvisioning(workflowId, actor);
 }
@@ -1391,6 +1493,17 @@ export async function scanAndEscalateDeadlines(actor: {
       details: { reason },
     });
   }
+
+  // Also escalate overdue pending approvals & overdue active review campaigns
+  await prisma.approval.updateMany({
+    where: { status: "PENDING", deadlineAt: { lt: now } },
+    data: { status: "ESCALATED" },
+  });
+
+  await prisma.reviewCampaign.updateMany({
+    where: { status: "ACTIVE", dueDate: { lt: now } },
+    data: { status: "OVERDUE" },
+  });
 
   return overdueWorkflows.length;
 }

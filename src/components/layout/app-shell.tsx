@@ -27,6 +27,8 @@ import { useTheme } from "@/components/ui/theme-provider";
 import { Badge, Button } from "@/components/ui/primitives";
 import { cn, formatDateTime } from "@/lib/utils";
 import { DEVELOPER_CONFIG } from "@/config/developer";
+import { hasPermission, type Permission } from "@/lib/auth/rbac";
+import type { UserRole } from "@prisma/client";
 
 export interface CurrentUser {
   id: string;
@@ -45,16 +47,21 @@ interface NotificationItem {
   createdAt: string;
 }
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/employees", label: "Employees & JML", icon: Users },
-  { href: "/dashboard/workflows", label: "Workflow Engine", icon: GitBranch },
-  { href: "/dashboard/access", label: "Access Catalog", icon: KeyRound },
-  { href: "/dashboard/approvals", label: "Approvals", icon: CheckSquare },
-  { href: "/dashboard/connectors", label: "SCIM Connectors", icon: Plug },
-  { href: "/dashboard/reviews", label: "Access Reviews", icon: ClipboardCheck },
-  { href: "/dashboard/risk", label: "Risk Intelligence", icon: BrainCircuit },
-  { href: "/dashboard/audit", label: "Audit & Compliance", icon: ScrollText },
+const NAV_ITEMS: Array<{
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission?: Permission;
+}> = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "dashboard:read" },
+  { href: "/dashboard/employees", label: "Employees & JML", icon: Users, permission: "employees:read" },
+  { href: "/dashboard/workflows", label: "Workflow Engine", icon: GitBranch, permission: "workflows:read" },
+  { href: "/dashboard/access", label: "Access Catalog", icon: KeyRound, permission: "access:read" },
+  { href: "/dashboard/approvals", label: "Approvals", icon: CheckSquare, permission: "approvals:read" },
+  { href: "/dashboard/connectors", label: "SCIM Connectors", icon: Plug, permission: "connectors:read" },
+  { href: "/dashboard/reviews", label: "Access Reviews", icon: ClipboardCheck, permission: "reviews:read" },
+  { href: "/dashboard/risk", label: "Risk Intelligence", icon: BrainCircuit, permission: "risk:read" },
+  { href: "/dashboard/audit", label: "Audit & Compliance", icon: ScrollText, permission: "audit:read" },
   { href: "/dashboard/profile", label: "Profile & Security", icon: UserCog },
 ];
 
@@ -128,7 +135,11 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(
+            (item) =>
+              !item.permission ||
+              hasPermission(user.role as UserRole, item.permission)
+          ).map((item) => {
             const active =
               item.href === "/dashboard"
                 ? pathname === "/dashboard"

@@ -274,6 +274,16 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
+## Vercel Deployment Prerequisites (Not Deployed)
+
+Provisio is configured to build cleanly on Vercel (`postinstall` + `build` run `prisma generate`, no hardcoded `localhost` in production logic):
+1. **Managed PostgreSQL:** Provision a pooled PostgreSQL database (Neon, Supabase, RDS, or Vercel Postgres) and set `DATABASE_URL` in Vercel Project Environment Variables. Run `npx prisma migrate deploy` and `npm run db:seed` against that database.
+2. **Required Secrets:** Set `AUTH_SECRET` (minimum 32 random bytes) and `HRIS_WEBHOOK_SECRET` in Vercel Environment Variables. In `NODE_ENV=production`, Provisio fails closed if either secret is missing.
+3. **Python FastAPI ML Service (`ml-service/`):** Vercel Node.js serverless functions host the Next.js frontend and REST APIs. Deploy `ml-service/` separately (e.g., Docker container on Render, Railway, Fly.io, or Cloud Run) and set `ML_SERVICE_URL` in Vercel to that service URL. If `ML_SERVICE_URL` is left unset on Vercel, Provisio automatically skips local loopback calls and uses the deterministic peer-group scoring fallback without timeouts.
+4. **CORS (Optional):** If calling `/api/*` from an external origin with credentials, set `ALLOWED_ORIGIN` to the exact origin URL (never `*` with credentials).
+
+---
+
 ## Running Tests
 
 ```bash

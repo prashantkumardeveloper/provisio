@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { signSessionToken, verifySessionToken } from "@/lib/auth/session";
 import { canApproveRequest, hasPermission } from "@/lib/auth/rbac";
 import { computeDeterministicFallback } from "@/lib/risk/client";
+import { getEnv } from "@/config/env";
 
 describe("Provisio Authentication & RBAC Unit Tests", () => {
   it("hashes and verifies passwords with timing-safe scrypt", () => {
@@ -106,5 +107,23 @@ describe("Provisio Authentication & RBAC Unit Tests", () => {
     expect(crmFinding!.risk_score).toBeGreaterThanOrEqual(75);
     expect(analysis.role_mining_suggestions.length).toBe(1);
     expect(analysis.role_mining_suggestions[0].core_entitlements.length).toBe(2);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("fails closed in production when AUTH_SECRET is missing and handles Vercel ML fallback", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AUTH_SECRET", "");
+    vi.stubEnv("NEXT_PHASE", "");
+    expect(() => getEnv()).toThrow(/AUTH_SECRET/);
+
+    vi.stubEnv("AUTH_SECRET", "prod-secret-value-at-least-32-chars");
+    vi.stubEnv("HRIS_WEBHOOK_SECRET", "prod-webhook-secret");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("ML_SERVICE_URL", "");
+    const env = getEnv();
+    expect(env.mlServiceUrl).toBe("");
   });
 });

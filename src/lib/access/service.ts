@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { executeScimOperation } from "@/lib/scim/connector";
 
 export async function getEmployeeAccessComparison(employeeId: string) {
   const employee = await prisma.employee.findUnique({
@@ -168,4 +169,66 @@ export async function detectOrphanAccounts() {
       ? "No linked HR employee identity"
       : "Linked employee is TERMINATED while SCIM account remains ACTIVE",
   }));
+}
+
+export async function revokeGrantAndSyncScim(grantId: string, reason: string) {
+  const grant = await prisma.accessGrant.findUnique({
+    where: { id: grantId },
+    include: {
+      employee: true,
+      entitlement: { include: { app: true } },
+    },
+  });
+  if (!grant) return null;
+
+  const revoked = await prisma.accessGrant.update({
+    where: { id: grantId },
+    data: {
+      status: "REVOKED",
+      revokedAt: new Date(),
+      revokedReason: reason,
+    },
+  });
+
+  // Resolve any open risk finding tied to this grant
+  await prisma.riskFinding.updateMany({
+    where: {
+      employeeId: grant.employeeId,
+      entitlementId: grant.entitlementId,
+      status: "OPEN",
+    },
+    data: { status: "RESOLVED", resolvedAt: new Date() },
+  });
+
+  // Recompute remaining active entitlements for this app & sync SCIM groups
+  const remainingAppGrants = await prisma.accessGrant.findMany({
+    where: {
+      employeeId: grant.employeeId,
+      status: { in: ["ACTIVE", "PENDING_REVOCATION"] },
+      entitlement: { appId: grant.entitlement.appId },
+    },
+    include: { entitlement: true },
+  });
+
+  const existingAppAccount = await prisma.connectedAppAccount.findFirst({
+    where: {
+      employeeId: grant.employeeId,
+      appId: grant.entitlement.appId,
+      status: "ACTIVE",
+    },
+  });
+
+  if (existingAppAccount) {
+    const nextGroups = remainingAppGrants.map(
+      (g) => g.entitlement.scimGroupName || g.entitlement.code
+    );
+    await executeScimOperation({
+      app: grant.entitlement.app,
+      operation: nextGroups.length > 0 ? "UPDATE_GROUPS" : "DEACTIVATE_USER",
+      employee: grant.employee,
+      groups: nextGroups,
+    });
+  }
+
+  return { revoked, grant };
 }

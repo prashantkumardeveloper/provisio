@@ -44,6 +44,7 @@ export default function ConnectorsPage() {
   const [apps, setApps] = useState<ConnectorApp[]>([]);
   const [runs, setRuns] = useState<ConnectorRunItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [scimProbe, setScimProbe] = useState<{ slug: string; status: number; body: unknown } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,6 +84,16 @@ export default function ConnectorsPage() {
       description: `Health: ${json.data.healthStatus}`,
     });
     load();
+  };
+
+  const testScimEndpoint = async (slug: string) => {
+    const res = await fetch(`/api/scim/v2/${slug}/Users`);
+    const body = await res.json();
+    setScimProbe({ slug, status: res.status, body });
+    toast({
+      type: res.ok ? "success" : "error",
+      title: `SCIM GET /Users (${slug}) -> HTTP ${res.status}`,
+    });
   };
 
   return (
@@ -171,10 +182,37 @@ export default function ConnectorsPage() {
                     <Clock className="h-3.5 w-3.5" />
                     {app.simulateSlowMs > 0 ? "Disable Latency" : "Simulate 1.5s Slow"}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => testScimEndpoint(app.slug)}
+                  >
+                    Test SCIM Endpoint
+                  </Button>
                 </div>
               </Card>
             ))}
           </div>
+
+          {scimProbe && (
+            <Card className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs font-semibold font-mono">
+                  Live SCIM 2.0 Response: GET /api/scim/v2/{scimProbe.slug}/Users (HTTP {scimProbe.status})
+                </h3>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setScimProbe(null)}
+                >
+                  Close
+                </Button>
+              </div>
+              <pre className="text-[11px] font-mono bg-zinc-950 text-zinc-100 p-3 rounded-lg overflow-x-auto max-h-60">
+                {JSON.stringify(scimProbe.body, null, 2)}
+              </pre>
+            </Card>
+          )}
 
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">

@@ -358,6 +358,64 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Product Screenshots Showcase */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            Product Screenshots
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+            Inside the Provisio Enterprise Console
+          </h2>
+          <p className="mt-3 text-zinc-600 dark:text-zinc-400">
+            Actual views from the running application covering governance
+            analytics, Joiner-Mover-Leaver orchestration, and AI/ML risk
+            intelligence.
+          </p>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[
+            {
+              src: "/screenshots/dashboard.png",
+              title: "Enterprise Governance Overview",
+              caption: "Real-time KPIs, JML lifecycle volume, and risk distribution.",
+            },
+            {
+              src: "/screenshots/employees-lifecycle.png",
+              title: "Employees & JML Lifecycle",
+              caption: "Directory with Joiner onboarding, Mover transfers, and Leaver actions.",
+            },
+            {
+              src: "/screenshots/workflows.png",
+              title: "Durable Workflow State Machine",
+              caption: "Step-by-step execution, SCIM failure alerts, and retry controls.",
+            },
+            {
+              src: "/screenshots/risk-intelligence.png",
+              title: "AI/ML Risk Intelligence",
+              caption: "scikit-learn IsolationForest outlier scoring & role-mining bundles.",
+            },
+          ].map((shot) => (
+            <div
+              key={shot.src}
+              className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden shadow-xs"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={shot.src}
+                alt={shot.title}
+                className="w-full h-auto border-b border-zinc-200 dark:border-zinc-800"
+              />
+              <div className="p-4">
+                <h3 className="text-sm font-semibold">{shot.title}</h3>
+                <p className="mt-1 text-xs text-zinc-500">{shot.caption}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Contact & Support Section */}
       <section
         id="contact"

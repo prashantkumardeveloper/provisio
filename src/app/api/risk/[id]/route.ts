@@ -8,6 +8,7 @@ import {
   requirePermission,
 } from "@/lib/api/response";
 import { recordAuditEvent } from "@/lib/audit";
+import { revokeGrantAndSyncScim } from "@/lib/access/service";
 
 const patchRiskSchema = z.object({
   status: z.enum(["OPEN", "ACKNOWLEDGED", "RESOLVED"]),
@@ -28,14 +29,10 @@ export async function PATCH(
     if (!finding) return apiError("Risk finding not found", 404);
 
     if (data.revokeGrant && finding.accessGrantId) {
-      await prisma.accessGrant.update({
-        where: { id: finding.accessGrantId },
-        data: {
-          status: "REVOKED",
-          revokedAt: new Date(),
-          revokedReason: "Remediated from AI/ML Risk Intelligence finding",
-        },
-      });
+      await revokeGrantAndSyncScim(
+        finding.accessGrantId,
+        "Remediated from AI/ML Risk Intelligence finding"
+      );
     }
 
     const updated = await prisma.riskFinding.update({

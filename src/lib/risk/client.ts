@@ -96,30 +96,32 @@ export async function runRiskIntelligenceScan(): Promise<RiskAnalysisPayload> {
   const env = getEnv();
   let result: RiskAnalysisPayload | null = null;
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), env.mlServiceTimeoutMs);
-    const res = await fetch(`${env.mlServiceUrl}/analyze/risk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
+  if (env.mlServiceUrl) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), env.mlServiceTimeoutMs);
+      const res = await fetch(`${env.mlServiceUrl}/analyze/risk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
 
-    if (res.ok) {
-      const data = await res.json();
-      result = {
-        source: "python-ml-service",
-        model: data.model,
-        analyzed_employees: data.analyzed_employees,
-        findings: data.findings,
-        role_mining_suggestions: data.role_mining_suggestions,
-        advisory_notice: data.advisory_notice,
-      };
+      if (res.ok) {
+        const data = await res.json();
+        result = {
+          source: "python-ml-service",
+          model: data.model,
+          analyzed_employees: data.analyzed_employees,
+          findings: data.findings,
+          role_mining_suggestions: data.role_mining_suggestions,
+          advisory_notice: data.advisory_notice,
+        };
+      }
+    } catch {
+      // Fall back cleanly to deterministic peer-group scoring if Python service is unavailable
     }
-  } catch {
-    // Fall back cleanly to deterministic peer-group scoring if Python service is unavailable
   }
 
   if (!result) {

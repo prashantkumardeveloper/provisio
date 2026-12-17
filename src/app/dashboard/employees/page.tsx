@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   UserPlus,
   Search,
@@ -50,15 +51,16 @@ interface PositionOption {
   defaultRole?: { id: string; name: string } | null;
 }
 
-export default function EmployeesPage() {
+function EmployeesContent() {
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [positions, setPositions] = useState<PositionOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [deptFilter, setDeptFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "");
+  const [deptFilter, setDeptFilter] = useState(searchParams.get("departmentId") || "");
 
   // Joiner modal state
   const [joinerOpen, setJoinerOpen] = useState(false);
@@ -583,5 +585,13 @@ export default function EmployeesPage() {
         onConfirm={handleLeaver}
       />
     </div>
+  );
+}
+
+export default function EmployeesPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <EmployeesContent />
+    </Suspense>
   );
 }

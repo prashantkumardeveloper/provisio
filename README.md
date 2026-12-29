@@ -6,17 +6,43 @@
 
 **Intelligent Identity Lifecycle & Access Governance Platform**
 
+[![Vercel Deployment](https://img.shields.io/badge/Vercel-Live%20Production-000000?logo=vercel&logoColor=white)](https://provisio-sage-tau.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-2563EB?logo=google-chrome&logoColor=white)](https://provisio-sage-tau.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Python](https://img.shields.io/badge/Python-FastAPI%20%2B%20scikit--learn-3776AB?logo=python&logoColor=white)](https://provisio-ml.vercel.app/health)
 [![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma)](https://www.prisma.io/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-[Live Console Flow](#installation--local-setup) · [Architecture](#system-architecture) · [JML Workflows](#joiner-mover-leaver-workflows) · [API Reference](#api-documentation) · [Demo Credentials](#demo-credentials) · [Contact & Support](#contact--support)
+### 🚀 Live Application: https://provisio-sage-tau.vercel.app
+
+[Open Provisio](https://provisio-sage-tau.vercel.app) · [GitHub Repository](https://github.com/prashantkumardeveloper/provisio) · [ML Service Health](https://provisio-ml.vercel.app/health)
+
+[Live Deployment](#-live-production-deployment) · [Architecture](#system-architecture) · [JML Workflows](#joiner-mover-leaver-workflows) · [API Reference](#api-documentation) · [Demo Credentials](#demo-credentials) · [Contact & Support](#developer-information--contact-support)
 
 </div>
+
+---
+
+## 🌐 Live Production Deployment
+
+Provisio is deployed and publicly accessible in production:
+
+| Component | Details |
+| :--- | :--- |
+| **Production URL** | https://provisio-sage-tau.vercel.app |
+| **Hosting** | Vercel (Next.js App Router, `iad1`) |
+| **Database** | Neon PostgreSQL (Prisma ORM, `0001_init` migrated & seeded) |
+| **AI/ML Service** | FastAPI + scikit-learn ([`https://provisio-ml.vercel.app`](https://provisio-ml.vercel.app/health)) |
+| **Deployment Branch** | `main` |
+| **Latest Deployed Commit** | `12c0f6d` |
+
+**Production-Verified Capabilities:**
+- Authentication (`HttpOnly`, `Secure`, `SameSite=Lax` JWT session cookies) and 5-role RBAC enforcement (`ADMIN`, `HR`, `MANAGER`, `SECURITY_ANALYST`, `EMPLOYEE`).
+- Joiner, Mover, and Leaver durable workflow state machine with maker-checker approval restrictions, idempotency, connector failure handling, and retry recovery.
+- **SCIM 2.0 Mock Connectors** (`Provisio Mail`, `Provisio CRM`, `Provisio Project Workspace`), simulated HRIS webhooks, and console/table email notification abstractions *(all third-party SaaS and HRIS integrations are clearly identified as simulated mock implementations)*.
+- Access review certification campaigns, append-only audit logs with CSV/PDF export, and live Python FastAPI + scikit-learn AI/ML risk analysis.
 
 ---
 
@@ -62,22 +88,22 @@ Provisio centralizes identity governance around a **PostgreSQL-backed durable wo
 > Captured directly from the running Provisio Next.js + PostgreSQL + FastAPI stack.
 
 ### Enterprise Landing Page
-![Provisio Landing Page](docs/images/landing-page.png)
+![Provisio Landing Page](public/screenshots/landing-page.png)
 
 ### Governance Dashboard
-![Provisio Governance Dashboard](docs/images/dashboard.png)
+![Provisio Governance Dashboard](public/screenshots/dashboard.png)
 
 ### Employees & Joiner-Mover-Leaver Lifecycle
-![Provisio Employees and JML Lifecycle](docs/images/employees-lifecycle.png)
+![Provisio Employees and JML Lifecycle](public/screenshots/employees-lifecycle.png)
 
 ### Access Catalog & Governance
-![Provisio Access Management](docs/images/access-management.png)
+![Provisio Access Management](public/screenshots/access-management.png)
 
 ### AI/ML Risk Intelligence & Role Mining
-![Provisio AI/ML Risk Intelligence](docs/images/risk-intelligence.png)
+![Provisio AI/ML Risk Intelligence](public/screenshots/risk-intelligence.png)
 
 ### Durable Workflow State Machine
-![Provisio Workflow Engine](docs/images/workflows.png)
+![Provisio Workflow Engine](public/screenshots/workflows.png)
 
 ---
 
